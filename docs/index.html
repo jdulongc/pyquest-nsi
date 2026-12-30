@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>PyQuest NSI — Rattrape Python en jouant (Terminale NSI)</title>
+    <meta
+      name="description"
+      content="Application RPG ludique pour maîtriser Python des bases de Première jusqu'à la Terminale NSI et l'épreuve pratique du Bac, avec sauvegarde dans le navigateur."
+    />
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23e89b2d'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' font-family='monospace' font-weight='800' font-size='28' fill='%2314181f'%3EPQ%3C/text%3E%3C/svg%3E" />
+    <link rel="stylesheet" href="./css/style.css" />
+  </head>
+  <body>
+    <header class="hud" id="top-hud">
+      <div class="hud-left">
+        <button type="button" class="brand" id="btn-home" aria-label="Retour à la carte des mondes">
+          <span class="brand-mark" aria-hidden="true">PQ</span>
+          <span class="brand-text">
+            <strong>PyQuest NSI</strong>
+            <small id="hud-rank">Apprenti Codeur</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="hud-progress" aria-label="Progression du héros">
+        <div class="level-badge">Niv. <span id="hud-level">1</span></div>
+        <div class="xp-track">
+          <div class="xp-fill" id="hud-xp-fill"></div>
+        </div>
+        <div class="xp-text"><span id="hud-xp">0</span> XP</div>
+        <div class="streak-chip" title="Jours consécutifs d'entraînement">
+          <span aria-hidden="true">🔥</span> <span id="hud-streak">0</span> j
+        </div>
+      </div>
+
+      <nav class="hud-nav" aria-label="Navigation principale">
+        <button type="button" class="nav-btn is-active" data-nav="map" id="nav-map">Mondes</button>
+        <button type="button" class="nav-btn" data-nav="bac" id="nav-bac">Arène du Bac</button>
+        <button type="button" class="nav-btn" id="btn-open-grimoire">Grimoire</button>
+        <button type="button" class="nav-btn" id="btn-open-profile">Bilan</button>
+        <button type="button" class="nav-btn nav-icon" id="btn-toggle-sound" title="Activer ou couper le son" aria-label="Activer ou couper le son">
+          🔊
+        </button>
+      </nav>
+    </header>
+
+    <main class="shell">
+      <!-- ==================== VUE CARTE DES MONDES ==================== -->
+      <section class="view" id="view-map">
+        <div class="hero-strip">
+          <div class="hero-copy">
+            <h1>Transforme Python en quête RPG</h1>
+            <p>
+              30 micro-missions de 5 à 10 minutes pour revoir les bases de Première,
+              maîtriser la Terminale NSI et décrocher des points faciles à l'épreuve pratique du Bac.
+              Ta progression est enregistrée automatiquement dans ce navigateur.
+            </p>
+            <div class="hero-actions">
+              <button type="button" class="btn btn-primary" id="btn-resume-quest">
+                Reprendre l'aventure
+              </button>
+              <button type="button" class="btn btn-secondary" id="btn-open-diagnostic">
+                Diagnostic rapide (2 min)
+              </button>
+            </div>
+          </div>
+          <div class="hero-stats">
+            <div class="stat-item">
+              <span class="stat-value" id="map-stat-done">0 / 30</span>
+              <span class="stat-label">Quêtes réussies</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="map-stat-stars">0 / 90</span>
+              <span class="stat-label">Étoiles</span>
+            </div>
+            <div class="stat-item">
+              <span class="stat-value" id="map-stat-bac">0 / 6</span>
+              <span class="stat-label">Défis Bac</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="diagnostic-callout hidden" id="diagnostic-callout"></div>
+
+        <div class="section-head">
+          <h2>Carte des 6 Mondes</h2>
+          <p>Tous les mondes sont ouverts dès le départ : choisis le chapitre de ton prochain contrôle ou suis l'ordre recommandé.</p>
+        </div>
+
+        <div class="worlds-grid" id="worlds-grid"></div>
+      </section>
+
+      <!-- ==================== VUE ARÈNE DU BAC ==================== -->
+      <section class="view hidden" id="view-bac">
+        <div class="section-head bac-head">
+          <div>
+            <h1>Arène du Bac — Épreuve Pratique</h1>
+            <p>
+              6 classiques inspirés des sujets officiels de Terminale NSI. Réussir ces exercices courts
+              assure un solide socle de points le jour de l'examen.
+            </p>
+          </div>
+          <div class="bac-timer-bar">
+            <span class="timer-display" id="bac-timer-display">10:00</span>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-bac-timer-toggle">
+              Lancer chrono 10 min
+            </button>
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-bac-timer-reset">
+              Réinitialiser
+            </button>
+          </div>
+        </div>
+
+        <div class="bac-readiness" id="bac-readiness"></div>
+        <div class="bac-grid" id="bac-grid"></div>
+      </section>
+
+      <!-- ==================== VUE QUÊTE ==================== -->
+      <section class="view hidden" id="view-quest">
+        <div class="quest-topbar">
+          <div class="quest-breadcrumb">
+            <button type="button" class="btn btn-ghost btn-sm" id="btn-back-world">← Carte</button>
+            <span class="crumb-world" id="quest-world-name">Monde 1</span>
+            <span class="crumb-sep">/</span>
+            <span class="crumb-type" id="quest-type-badge">Code-Puzzle</span>
+            <span class="crumb-tag" id="quest-concept-tag">Fonctions</span>
+          </div>
+          <div class="quest-meta">
+            <span class="quest-xp-reward" id="quest-xp-reward">+60 XP</span>
+            <span class="quest-stars" id="quest-stars-display" aria-label="Étoiles obtenues">☆☆☆</span>
+          </div>
+        </div>
+
+        <div class="quest-workspace">
+          <!-- Colonne gauche : Scénario, Canvas RPG, Résultats & Traducteur d'erreurs -->
+          <aside class="quest-left">
+            <div class="panel quest-brief">
+              <h2 id="quest-title">Titre de la quête</h2>
+              <p class="quest-story" id="quest-story"></p>
+              <div class="quest-objective">
+                <strong>Objectif :</strong>
+                <span id="quest-objective"></span>
+              </div>
+            </div>
+
+            <div class="stage-frame">
+              <canvas id="rpg-canvas" width="440" height="190" aria-label="Scène animée de la quête"></canvas>
+            </div>
+
+            <div class="panel hidden" id="error-panel" role="alert"></div>
+
+            <div class="panel" id="results-panel">
+              <div class="panel-head">
+                <h3>Résultats des tests</h3>
+                <span class="engine-status" id="engine-status">Prêt</span>
+              </div>
+              <div id="test-results-list" class="test-list">
+                <p class="muted-note">Clique sur <strong>Exécuter &amp; Tester</strong> pour lancer ton vrai code Python.</p>
+              </div>
+            </div>
+
+            <div class="panel hidden" id="hint-panel">
+              <div class="panel-head">
+                <h3>Indices débloqués</h3>
+              </div>
+              <ol id="hint-list" class="hint-list"></ol>
+            </div>
+          </aside>
+
+          <!-- Colonne droite : Éditeur Python / Puzzle, Actions, Console, Victoire -->
+          <div class="quest-right">
+            <div class="panel editor-panel">
+              <div class="editor-toolbar">
+                <div class="toolbar-title" id="editor-mode-label">programme.py</div>
+                <div class="toolbar-actions">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-code" title="Revenir au code de départ">
+                    Réinitialiser
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-show-solution" title="Afficher la solution commentée">
+                    Solution
+                  </button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="btn-next-hint">
+                    Indice (<span id="hint-counter">0/3</span>)
+                  </button>
+                </div>
+              </div>
+
+              <div id="editor-mount"></div>
+
+              <div class="run-bar">
+                <button type="button" class="btn btn-primary" id="btn-run-code">
+                  ▶ Exécuter &amp; Tester
+                </button>
+                <span class="shortcut-hint">Raccourci : Ctrl + Entrée</span>
+                <button type="button" class="btn btn-ghost btn-sm" id="btn-open-grimoire-inline">
+                  Aide-mémoire
+                </button>
+              </div>
+            </div>
+
+            <div class="victory-banner hidden" id="victory-banner">
+              <div class="victory-main">
+                <div>
+                  <div class="victory-kicker" id="victory-stars">★★★</div>
+                  <h3 id="victory-title">Quête réussie !</h3>
+                  <p id="victory-explanation"></p>
+                  <div class="victory-rewards" id="victory-rewards"></div>
+                </div>
+                <div class="victory-actions">
+                  <button type="button" class="btn btn-primary" id="btn-next-quest">
+                    Quête suivante →
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel console-panel">
+              <div class="panel-head">
+                <h3>Sortie console (print)</h3>
+                <button type="button" class="btn btn-ghost btn-xs" id="btn-clear-console">Vider</button>
+              </div>
+              <pre id="console-output" class="console-output">(aucun affichage)</pre>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- ==================== MODAL DIAGNOSTIC ==================== -->
+    <div class="modal-backdrop hidden" id="modal-diagnostic" role="dialog" aria-modal="true" aria-labelledby="diag-title">
+      <div class="modal">
+        <div class="modal-head">
+          <h2 id="diag-title">Diagnostic rapide (5 questions)</h2>
+          <button type="button" class="modal-close" data-close-modal="modal-diagnostic" aria-label="Fermer">×</button>
+        </div>
+        <div class="modal-body" id="diagnostic-body"></div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL GRIMOIRE ==================== -->
+    <div class="modal-backdrop hidden" id="modal-grimoire" role="dialog" aria-modal="true" aria-labelledby="grim-title">
+      <div class="modal modal-wide">
+        <div class="modal-head">
+          <h2 id="grim-title">Grimoire Python &amp; NSI</h2>
+          <button type="button" class="modal-close" data-close-modal="modal-grimoire" aria-label="Fermer">×</button>
+        </div>
+        <div class="modal-body">
+          <input
+            type="search"
+            id="grimoire-search"
+            class="search-input"
+            placeholder="Rechercher une notion (ex. return, dict, self, pop, BFS)..."
+          />
+          <div id="grimoire-content" class="grimoire-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL BILAN & SAUVEGARDE ==================== -->
+    <div class="modal-backdrop hidden" id="modal-profile" role="dialog" aria-modal="true" aria-labelledby="prof-title">
+      <div class="modal modal-wide">
+        <div class="modal-head">
+          <h2 id="prof-title">Bilan de progression &amp; Sauvegarde</h2>
+          <button type="button" class="modal-close" data-close-modal="modal-profile" aria-label="Fermer">×</button>
+        </div>
+        <div class="modal-body" id="profile-body"></div>
+      </div>
+    </div>
+
+    <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+    <script src="./vendor/skulpt/skulpt.min.js"></script>
+    <script src="./vendor/skulpt/skulpt-stdlib.js"></script>
+    <script type="module" src="./js/app.js"></script>
+  </body>
+</html>

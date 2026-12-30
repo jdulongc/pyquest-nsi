@@ -1,0 +1,14 @@
+{
+  "name": "pyquest-nsi",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Application ludique de révision Python pour la Terminale NSI",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.3.0",
+    "skulpt": "^1.2.0"
+  }
+}
