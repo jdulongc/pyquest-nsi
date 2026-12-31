@@ -14,7 +14,9 @@ Application web ludique dans un univers **RPG / jeu vidéo** pour réviser **Pyt
   5. **La Tour Infinie** *(Récursivité : cas de base, `RecursionError`, listes, palindrome)*
   6. **La Carte du Monde** *(Arbres binaires, ABR, parcours infixe, parcours en largeur BFS)*
 - **Arène du Bac (6 défis type Épreuve Pratique)** avec chronomètre optionnel de 10 min et estimation sur 8 pts.
-- **4 formats progressifs anti-blocage** : *Code-Puzzle*, *Chasse au bug*, *Code à trous*, *Défi libre*.
+- **4 formats progressifs 100 % clavier** : *Frappe guidée* (modèle non copiable coché ligne par ligne + mode mémoire), *Chasse au bug*, *Code à trous*, *Défi libre*.
+- **Dojo des Commandes (16 réflexes Python)** : répétition clavier avec suivi caractère par caractère (mode guidé ou **Mémoire pure** avec bonus XP), copier-coller bloqué.
+- **Solution à recopier au clavier** : afficher la solution ne remplit jamais l’éditeur automatiquement, il faut la retaper pour ancrer la syntaxe.
 - **Vrai interpréteur Python 3 dans le navigateur** (Skulpt 1.2.0 embarqué localement dans `docs/vendor/skulpt/`, aucune dépendance externe).
 - **Traducteur d’erreurs bienveillant en français**, **indices progressifs (3 niveaux)**, **Grimoire Python**, **Diagnostic rapide (5 questions)** et **export/import de sauvegarde JSON**.
 

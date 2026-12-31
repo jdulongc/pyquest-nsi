@@ -36,6 +36,7 @@
 
       <nav class="hud-nav" aria-label="Navigation principale">
         <button type="button" class="nav-btn is-active" data-nav="map" id="nav-map">Mondes</button>
+        <button type="button" class="nav-btn" data-nav="dojo" id="nav-dojo">Dojo Commandes</button>
         <button type="button" class="nav-btn" data-nav="bac" id="nav-bac">Arène du Bac</button>
         <button type="button" class="nav-btn" id="btn-open-grimoire">Grimoire</button>
         <button type="button" class="nav-btn" id="btn-open-profile">Bilan</button>
@@ -52,15 +53,18 @@
           <div class="hero-copy">
             <h1>Transforme Python en quête RPG</h1>
             <p>
-              30 micro-missions de 5 à 10 minutes pour revoir les bases de Première,
-              maîtriser la Terminale NSI et décrocher des points faciles à l'épreuve pratique du Bac.
-              Ta progression est enregistrée automatiquement dans ce navigateur.
+              30 micro-missions où tu <strong>tapes vraiment chaque ligne de code</strong> pour mémoriser
+              les commandes Python, des bases de Première à la Terminale NSI et l'épreuve pratique du Bac.
+              Entraîne aussi tes réflexes dans le <strong>Dojo Commandes</strong> — sauvegarde auto dans ce navigateur.
             </p>
             <div class="hero-actions">
               <button type="button" class="btn btn-primary" id="btn-resume-quest">
                 Reprendre l'aventure
               </button>
-              <button type="button" class="btn btn-secondary" id="btn-open-diagnostic">
+              <button type="button" class="btn btn-secondary" id="btn-open-dojo-hero">
+                Dojo Commandes
+              </button>
+              <button type="button" class="btn btn-ghost" id="btn-open-diagnostic">
                 Diagnostic rapide (2 min)
               </button>
             </div>
@@ -89,6 +93,42 @@
         </div>
 
         <div class="worlds-grid" id="worlds-grid"></div>
+      </section>
+
+      <!-- ==================== VUE DOJO DES COMMANDES ==================== -->
+      <section class="view hidden" id="view-dojo">
+        <div class="section-head dojo-head">
+          <div>
+            <h1>Dojo des Commandes Python</h1>
+            <p>
+              Répète les syntaxes clés au clavier (sans copier-coller) pour qu'elles deviennent un réflexe.
+              Passe en <strong>Mémoire pure</strong> pour gagner +15 XP par nouvelle commande retenue !
+            </p>
+          </div>
+          <div class="dojo-controls">
+            <div class="seg-group" role="group" aria-label="Mode d'entraînement">
+              <button type="button" class="seg-btn is-active" data-dojo-mode="guided" id="dojo-mode-guided">
+                Entraînement guidé
+              </button>
+              <button type="button" class="seg-btn" data-dojo-mode="memory" id="dojo-mode-memory">
+                Mémoire pure
+              </button>
+            </div>
+            <div class="seg-group" role="group" aria-label="Catégorie">
+              <button type="button" class="seg-btn is-active" data-dojo-cat="all">Toutes</button>
+              <button type="button" class="seg-btn" data-dojo-cat="bases">Bases 1ère</button>
+              <button type="button" class="seg-btn" data-dojo-cat="terminale">Terminale NSI</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="dojo-card" id="dojo-card"></div>
+
+        <div class="section-head" style="margin-top:26px;">
+          <h2>Répertoire des commandes (<span id="dojo-mastery-count">0 / 16</span>)</h2>
+          <p>Clique sur n'importe quelle commande pour t'entraîner dessus immédiatement.</p>
+        </div>
+        <div class="dojo-list" id="dojo-list"></div>
       </section>
 
       <!-- ==================== VUE ARÈNE DU BAC ==================== -->
@@ -123,7 +163,7 @@
             <button type="button" class="btn btn-ghost btn-sm" id="btn-back-world">← Carte</button>
             <span class="crumb-world" id="quest-world-name">Monde 1</span>
             <span class="crumb-sep">/</span>
-            <span class="crumb-type" id="quest-type-badge">Code-Puzzle</span>
+            <span class="crumb-type" id="quest-type-badge">Frappe guidée</span>
             <span class="crumb-tag" id="quest-concept-tag">Fonctions</span>
           </div>
           <div class="quest-meta">
@@ -142,6 +182,7 @@
                 <strong>Objectif :</strong>
                 <span id="quest-objective"></span>
               </div>
+              <div class="quest-commands hidden" id="quest-commands"></div>
             </div>
 
             <div class="stage-frame">
@@ -168,7 +209,7 @@
             </div>
           </aside>
 
-          <!-- Colonne droite : Éditeur Python / Puzzle, Actions, Console, Victoire -->
+          <!-- Colonne droite : Guide de frappe, Éditeur Python, Solution à recopier, Actions, Console -->
           <div class="quest-right">
             <div class="panel editor-panel">
               <div class="editor-toolbar">
@@ -177,7 +218,7 @@
                   <button type="button" class="btn btn-ghost btn-sm" id="btn-reset-code" title="Revenir au code de départ">
                     Réinitialiser
                   </button>
-                  <button type="button" class="btn btn-ghost btn-sm" id="btn-show-solution" title="Afficher la solution commentée">
+                  <button type="button" class="btn btn-ghost btn-sm" id="btn-show-solution" title="Afficher la solution à recopier au clavier">
                     Solution
                   </button>
                   <button type="button" class="btn btn-secondary btn-sm" id="btn-next-hint">
@@ -186,6 +227,7 @@
                 </div>
               </div>
 
+              <div id="guided-mount" class="hidden"></div>
               <div id="editor-mount"></div>
 
               <div class="run-bar">
@@ -198,6 +240,8 @@
                 </button>
               </div>
             </div>
+
+            <div class="panel solution-panel hidden" id="solution-panel"></div>
 
             <div class="victory-banner hidden" id="victory-banner">
               <div class="victory-main">

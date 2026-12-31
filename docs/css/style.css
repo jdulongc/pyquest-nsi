@@ -508,7 +508,8 @@ code {
   white-space: nowrap;
 }
 
-.type-puzzle {
+.type-puzzle,
+.type-guided {
   background: var(--sky-soft);
   color: #7ac7ee;
 }
@@ -1425,6 +1426,376 @@ code {
   color: var(--text);
   font-size: 13px;
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+
+/* ==================== KEY COMMAND CHIPS ==================== */
+.quest-commands {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line-soft);
+  user-select: none;
+}
+
+.cmd-label {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  margin-right: 2px;
+}
+
+.cmd-chip {
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  color: #f4d08c;
+}
+
+/* ==================== GUIDED TYPING BOX ==================== */
+.guided-box {
+  padding: 12px 14px;
+  background: #161b23;
+  border-bottom: 1px solid var(--line);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.guided-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+  flex-wrap: wrap;
+  font-size: 12.5px;
+}
+
+.guided-count {
+  margin-left: 8px;
+  font-family: var(--font-mono);
+  font-size: 11.5px;
+  color: var(--amber);
+}
+
+.guided-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.guided-line {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 8px;
+  border-radius: 5px;
+  background: var(--bg-input);
+  border: 1px solid transparent;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+}
+
+.guided-line code {
+  background: none;
+  padding: 0;
+  color: inherit;
+  font-size: inherit;
+}
+
+.guided-line.is-current {
+  border-color: rgba(232, 155, 45, 0.55);
+  background: var(--amber-soft);
+}
+
+.guided-line.is-ok {
+  border-color: rgba(46, 184, 114, 0.4);
+  background: var(--emerald-soft);
+  color: #9ae3bc;
+}
+
+.guided-icon {
+  width: 14px;
+  text-align: center;
+  font-weight: 700;
+  color: var(--text-dim);
+}
+
+.guided-line.is-current .guided-icon {
+  color: var(--amber);
+}
+
+.guided-line.is-ok .guided-icon {
+  color: var(--emerald);
+}
+
+.guided-ln {
+  width: 16px;
+  text-align: right;
+  font-size: 11px;
+  color: var(--text-dim);
+}
+
+.guided-masked {
+  color: var(--text-dim);
+  letter-spacing: 2px;
+}
+
+/* ==================== SOLUTION PANEL (À RECOPIER) ==================== */
+.solution-panel {
+  border-left: 3px solid var(--amber);
+  background: rgba(232, 155, 45, 0.08);
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.solution-note {
+  margin: 0 0 10px;
+  font-size: 13px;
+  color: #f3d098;
+}
+
+.solution-pre {
+  margin: 0;
+  padding: 12px 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  overflow-x: auto;
+  color: var(--text);
+}
+
+.solution-pre code {
+  background: none;
+  padding: 0;
+  font-size: inherit;
+  color: inherit;
+}
+
+/* ==================== DOJO DES COMMANDES ==================== */
+.dojo-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.dojo-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.seg-group {
+  display: inline-flex;
+  padding: 3px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  gap: 2px;
+}
+
+.seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 12.5px;
+  font-weight: 600;
+  padding: 6px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.seg-btn:hover {
+  color: var(--text);
+}
+
+.seg-btn.is-active {
+  background: var(--amber);
+  color: #14181f;
+}
+
+.dojo-card {
+  padding: 24px 28px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+
+.dojo-card-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 12px;
+  flex-wrap: wrap;
+}
+
+.dojo-combo {
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--amber);
+}
+
+.dojo-card h2 {
+  margin: 0 0 6px;
+  font-size: 22px;
+}
+
+.dojo-prompt {
+  margin: 0 0 18px;
+  font-size: 15px;
+  color: var(--text-muted);
+}
+
+.dojo-target {
+  padding: 14px 16px;
+  margin-bottom: 14px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-input);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+  font-size: 18px;
+  letter-spacing: 0.02em;
+  user-select: none;
+  -webkit-user-select: none;
+  overflow-x: auto;
+  white-space: pre;
+}
+
+.ch-ok {
+  color: #6cd69e;
+}
+
+.ch-bad {
+  color: #14181f;
+  background: #e05d52;
+  border-radius: 2px;
+}
+
+.ch-rest {
+  color: #7c899c;
+}
+
+.dojo-target-hidden {
+  font-size: 14px;
+  color: var(--text-muted);
+  letter-spacing: 0;
+}
+
+.dojo-input {
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  background: var(--bg-input);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 17px;
+  outline: none;
+}
+
+.dojo-input:focus {
+  border-color: var(--amber);
+}
+
+.dojo-input.is-good {
+  border-color: var(--emerald);
+}
+
+.dojo-input.is-bad {
+  border-color: var(--danger);
+}
+
+.dojo-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-top: 14px;
+  flex-wrap: wrap;
+}
+
+.dojo-feedback {
+  margin-top: 12px;
+  font-size: 13.5px;
+  min-height: 20px;
+}
+
+.dojo-feedback.is-ok {
+  color: #6cd69e;
+  font-weight: 600;
+}
+
+.dojo-feedback.is-err {
+  color: #f7aaa3;
+}
+
+.dojo-hint {
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-panel);
+  border-left: 3px solid var(--sky);
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+.dojo-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 12px;
+}
+
+.dojo-item {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 13px 15px;
+  background: var(--bg-elev);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  color: var(--text);
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: border-color 0.12s, background 0.12s;
+}
+
+.dojo-item:hover {
+  border-color: var(--amber);
+  background: var(--bg-panel);
+}
+
+.dojo-item.is-active {
+  border-color: var(--amber);
+}
+
+.dojo-item.is-done {
+  border-color: rgba(46, 184, 114, 0.45);
+}
+
+.dojo-item-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+}
+
+.dojo-item-meta {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  color: var(--text-muted);
 }
 
 /* ==================== RESPONSIVE ==================== */

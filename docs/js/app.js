@@ -2,18 +2,20 @@ import {
   BAC_WORLD,
   BADGES,
   DIAGNOSTIC_QUESTIONS,
+  DOJO_DRILLS,
   GRIMOIRE_SECTIONS,
   QUESTS,
   TYPE_LABELS,
   WORLDS,
   getNextQuest,
   getQuestById,
+  getQuestCommands,
   getWorldQuests,
 } from './quests.js';
 import { GameStorage } from './storage.js';
 import { PythonRunner } from './python-runner.js';
 import { translatePythonError } from './error-translator.js';
-import { PuzzleBuilder, PythonEditor } from './editor.js';
+import { GuidedTypingGuide, PythonEditor, highlightPythonLine } from './editor.js';
 import { GameStage } from './game-stage.js';
 import { SoundEffects } from './sound.js';
 
@@ -24,7 +26,7 @@ const sound = new SoundEffects(() => storage.state.soundEnabled);
 let stage = null;
 let currentQuest = null;
 let editorInstance = null;
-let puzzleInstance = null;
+let guidedInstance = null;
 let hintsShown = 0;
 let usedSolution = false;
 let isRunning = false;
@@ -36,6 +38,14 @@ let bacTimerId = null;
 // Diagnostic state
 let diagIndex = 0;
 let diagAnswers = [];
+
+// Dojo state
+let dojoMode = 'guided'; // 'guided' | 'memory'
+let dojoCat = 'all'; // 'all' | 'bases' | 'terminale'
+let dojoDrillId = DOJO_DRILLS[0].id;
+let dojoCombo = 0;
+let dojoPeek = false;
+let dojoShowHint = false;
 
 function escapeHtml(str) {
   return String(str)
@@ -91,6 +101,7 @@ function showView(name) {
   });
 
   if (name === 'map') renderWorldsMap();
+  if (name === 'dojo') renderDojo();
   if (name === 'bac') renderBacArena();
   if (name === 'quest' && stage) {
     setTimeout(() => stage.resize(), 40);
@@ -254,12 +265,214 @@ function toggleBacTimer() {
   }
 }
 
+// ==================== DOJO DES COMMANDES ====================
+function getFilteredDojoDrills() {
+  if (dojoCat === 'all') return DOJO_DRILLS;
+  return DOJO_DRILLS.filter((d) => d.category === dojoCat);
+}
+
+function normalizeDojoCommand(str) {
+  return String(str || '')
+    .trim()
+    .replace(/\s*([=+\-*/<>(),:])\s*/g, '$1')
+    .replace(/\s+/g, ' ');
+}
+
+function renderDojoTargetHtml(expected, typed) {
+  if (dojoMode === 'memory' && !dojoPeek) {
+    return '<span class="dojo-target-hidden">Mode mémoire : tape la commande sans regarder (clique sur « Coup d’œil » si besoin).</span>';
+  }
+  let html = '';
+  for (let i = 0; i < expected.length; i += 1) {
+    const expCh = escapeHtml(expected[i]);
+    if (i < typed.length) {
+      const cls = typed[i] === expected[i] ? 'ch-ok' : 'ch-bad';
+      html += `<span class="${cls}">${expCh}</span>`;
+    } else {
+      html += `<span class="ch-rest">${expCh}</span>`;
+    }
+  }
+  return html;
+}
+
+function renderDojo() {
+  updateHud();
+  const drills = getFilteredDojoDrills();
+  let current = drills.find((d) => d.id === dojoDrillId);
+  if (!current) {
+    current = drills[0];
+    dojoDrillId = current.id;
+  }
+
+  document.querySelectorAll('[data-dojo-mode]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.dojoMode === dojoMode);
+  });
+  document.querySelectorAll('[data-dojo-cat]').forEach((btn) => {
+    btn.classList.toggle('is-active', btn.dataset.dojoCat === dojoCat);
+  });
+
+  const sum = storage.getSummary();
+  document.getElementById('dojo-mastery-count').textContent = `${sum.dojoCount} / ${sum.dojoTotal}`;
+
+  const entry = storage.state.dojoMastered[current.id] || { count: 0, memoryPassed: false };
+  const catLabel = current.category === 'bases' ? 'Bases 1ère' : 'Terminale NSI';
+  const card = document.getElementById('dojo-card');
+
+  card.innerHTML = `
+    <div class="dojo-card-top">
+      <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+        <span class="type-pill ${current.category === 'bases' ? 'type-fill' : 'type-guided'}">${catLabel}</span>
+        ${entry.memoryPassed ? '<span class="type-pill type-code">Mémorisée ✓</span>' : entry.count > 0 ? `<span class="type-pill">Répétée ${entry.count}×</span>` : ''}
+      </div>
+      <div class="dojo-combo">Série en cours : ${dojoCombo}</div>
+    </div>
+    <h2>${escapeHtml(current.title)}</h2>
+    <p class="dojo-prompt">${formatInlineCode(current.prompt)}</p>
+    <div class="dojo-target" id="dojo-target">${renderDojoTargetHtml(current.expected, '')}</div>
+    <input
+      type="text"
+      id="dojo-input"
+      class="dojo-input"
+      placeholder="Tape la commande Python ici puis appuie sur Entrée..."
+      spellcheck="false"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      aria-label="Saisie de la commande Python"
+    />
+    <div class="dojo-actions">
+      <button type="button" class="btn btn-primary" id="btn-dojo-check">Valider (Entrée)</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="btn-dojo-next">Commande suivante →</button>
+      <button type="button" class="btn btn-ghost btn-sm" id="btn-dojo-hint">Indice</button>
+      ${
+        dojoMode === 'memory'
+          ? `<button type="button" class="btn btn-ghost btn-sm" id="btn-dojo-peek">${dojoPeek ? 'Masquer' : 'Coup d’œil'}</button>`
+          : ''
+      }
+    </div>
+    <div class="dojo-feedback" id="dojo-feedback" aria-live="polite"></div>
+    ${dojoShowHint ? `<div class="dojo-hint">${formatInlineCode(current.hint)}</div>` : ''}
+  `;
+
+  const input = document.getElementById('dojo-input');
+  const targetEl = document.getElementById('dojo-target');
+  const feedbackEl = document.getElementById('dojo-feedback');
+
+  input.addEventListener('paste', (e) => {
+    e.preventDefault();
+    showToast('Pas de copier-coller au Dojo : tape la commande pour la mémoriser !');
+  });
+
+  input.addEventListener('input', () => {
+    targetEl.innerHTML = renderDojoTargetHtml(current.expected, input.value);
+    input.classList.remove('is-good', 'is-bad');
+    feedbackEl.textContent = '';
+    feedbackEl.className = 'dojo-feedback';
+  });
+
+  const advance = () => {
+    const idx = drills.findIndex((d) => d.id === current.id);
+    dojoDrillId = drills[(idx + 1) % drills.length].id;
+    dojoPeek = false;
+    dojoShowHint = false;
+    renderDojo();
+  };
+
+  const validate = () => {
+    const typed = input.value;
+    if (!typed.trim()) {
+      feedbackEl.textContent = 'Tape d’abord la commande au clavier.';
+      feedbackEl.className = 'dojo-feedback is-err';
+      return;
+    }
+    const exact = typed.trim() === current.expected;
+    const relaxed = normalizeDojoCommand(typed) === normalizeDojoCommand(current.expected);
+    if (exact || relaxed) {
+      sound.victory();
+      dojoCombo += 1;
+      input.classList.add('is-good');
+      const res = storage.recordDojoSuccess(current.id, dojoMode === 'memory' && !dojoPeek);
+      updateHud();
+      feedbackEl.textContent = exact
+        ? `Parfait ! +${res.xpGained} XP${res.isFirstMemory ? ' (bonus Mémoire pure !)' : ''}`
+        : `Exact ! +${res.xpGained} XP — forme conseillée : ${current.expected}`;
+      feedbackEl.className = 'dojo-feedback is-ok';
+      setTimeout(() => {
+        if (document.getElementById('view-dojo') && !document.getElementById('view-dojo').classList.contains('hidden')) {
+          advance();
+        }
+      }, 900);
+    } else {
+      sound.error();
+      dojoCombo = 0;
+      input.classList.add('is-bad');
+      const comboEl = card.querySelector('.dojo-combo');
+      if (comboEl) comboEl.textContent = 'Série en cours : 0';
+      feedbackEl.textContent = 'Pas tout à fait — vérifie les caractères surlignés en rouge, les parenthèses et les deux-points `:`.';
+      feedbackEl.className = 'dojo-feedback is-err';
+    }
+  };
+
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      validate();
+    }
+  });
+
+  document.getElementById('btn-dojo-check').addEventListener('click', validate);
+  document.getElementById('btn-dojo-next').addEventListener('click', () => {
+    sound.click();
+    advance();
+  });
+  document.getElementById('btn-dojo-hint').addEventListener('click', () => {
+    sound.click();
+    dojoShowHint = true;
+    renderDojo();
+  });
+  const peekBtn = document.getElementById('btn-dojo-peek');
+  if (peekBtn) {
+    peekBtn.addEventListener('click', () => {
+      dojoPeek = !dojoPeek;
+      renderDojo();
+    });
+  }
+
+  // Mastery directory
+  const listEl = document.getElementById('dojo-list');
+  listEl.innerHTML = drills
+    .map((d) => {
+      const st = storage.state.dojoMastered[d.id];
+      const badge = st?.memoryPassed ? 'Mémoire ✓' : st?.count > 0 ? `${st.count}×` : 'À faire';
+      return `
+        <button type="button" class="dojo-item ${d.id === current.id ? 'is-active' : ''} ${st?.count > 0 ? 'is-done' : ''}" data-pick-dojo="${d.id}">
+          <div class="dojo-item-head">
+            <strong>${escapeHtml(d.title)}</strong>
+            <span class="dojo-item-meta">${badge}</span>
+          </div>
+          <div class="dojo-item-meta">${d.category === 'bases' ? 'Bases 1ère' : 'Terminale NSI'}</div>
+        </button>
+      `;
+    })
+    .join('');
+
+  listEl.querySelectorAll('[data-pick-dojo]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.click();
+      dojoDrillId = btn.dataset.pickDojo;
+      dojoPeek = false;
+      dojoShowHint = false;
+      renderDojo();
+    });
+  });
+
+  setTimeout(() => input.focus(), 20);
+}
+
 // ==================== QUEST VIEW ====================
 function getActiveCode() {
-  if (!currentQuest) return '';
-  if (currentQuest.type === 'puzzle' && puzzleInstance) return puzzleInstance.getCode();
-  if (editorInstance) return editorInstance.getValue();
-  return '';
+  if (!currentQuest || !editorInstance) return '';
+  return editorInstance.getValue();
 }
 
 function openQuest(questId) {
@@ -281,10 +494,25 @@ function openQuest(questId) {
   document.getElementById('quest-story').innerHTML = formatInlineCode(quest.story);
   document.getElementById('quest-objective').innerHTML = formatInlineCode(quest.objective);
 
+  // Read-only key commands to remember
+  const cmds = getQuestCommands(quest);
+  const cmdsEl = document.getElementById('quest-commands');
+  if (cmds.length) {
+    cmdsEl.innerHTML =
+      '<span class="cmd-label">Commandes clés :</span>' +
+      cmds.map((c) => `<span class="cmd-chip">${escapeHtml(c)}</span>`).join('');
+    cmdsEl.classList.remove('hidden');
+  } else {
+    cmdsEl.classList.add('hidden');
+    cmdsEl.innerHTML = '';
+  }
+
   // Reset feedback panels
   document.getElementById('error-panel').classList.add('hidden');
   document.getElementById('victory-banner').classList.add('hidden');
   document.getElementById('hint-panel').classList.add('hidden');
+  document.getElementById('solution-panel').classList.add('hidden');
+  document.getElementById('solution-panel').innerHTML = '';
   document.getElementById('hint-list').innerHTML = '';
   document.getElementById('hint-counter').textContent = `0/${quest.hints.length}`;
   document.getElementById('btn-next-hint').disabled = false;
@@ -293,25 +521,36 @@ function openQuest(questId) {
   document.getElementById('test-results-list').innerHTML =
     '<p class="muted-note">Clique sur <strong>Exécuter &amp; Tester</strong> pour lancer ton vrai code Python.</p>';
 
-  // Mount puzzle or editor
-  const mount = document.getElementById('editor-mount');
+  // Always mount the real Python editor; add GuidedTypingGuide above it for guided quests
+  const guidedMount = document.getElementById('guided-mount');
+  const editorMount = document.getElementById('editor-mount');
   editorInstance = null;
-  puzzleInstance = null;
+  guidedInstance = null;
 
-  if (quest.type === 'puzzle') {
-    document.getElementById('editor-mode-label').textContent = 'Mode Code-Puzzle (glisse ou clique les blocs)';
-    puzzleInstance = new PuzzleBuilder(mount, quest, {
-      onChange: (code) => storage.saveDraft(quest.id, code),
-    });
+  if (quest.type === 'guided') {
+    document.getElementById('editor-mode-label').textContent = `${quest.id}.py — Frappe guidée`;
+    guidedMount.classList.remove('hidden');
+    guidedInstance = new GuidedTypingGuide(guidedMount, quest);
   } else {
     document.getElementById('editor-mode-label').textContent = `${quest.id}.py`;
-    editorInstance = new PythonEditor(mount, {
-      onChange: (code) => storage.saveDraft(quest.id, code),
-      onRun: () => runCurrentQuest(),
-    });
-    const draft = storage.getDraft(quest.id);
-    editorInstance.setValue(draft !== null ? draft : quest.starterCode);
+    guidedMount.classList.add('hidden');
+    guidedMount.innerHTML = '';
   }
+
+  editorInstance = new PythonEditor(editorMount, {
+    onChange: (code) => {
+      storage.saveDraft(quest.id, code);
+      if (guidedInstance) guidedInstance.updateProgress(code);
+    },
+    onRun: () => runCurrentQuest(),
+    onPasteBlocked: () =>
+      showToast('Copier-coller désactivé : tape le code au clavier pour mémoriser les commandes !'),
+  });
+
+  const draft = storage.getDraft(quest.id);
+  const initialCode = draft !== null ? draft : quest.starterCode;
+  editorInstance.setValue(initialCode);
+  if (guidedInstance) guidedInstance.updateProgress(initialCode);
 
   // Update next button label
   const next = getNextQuest(quest.id);
@@ -325,6 +564,7 @@ function openQuest(questId) {
 
   // Warm up Python engine in background
   runner.warmup();
+  setTimeout(() => editorInstance?.focus(), 60);
 }
 
 async function runCurrentQuest() {
@@ -335,10 +575,7 @@ async function runCurrentQuest() {
     sound.error();
     showErrorPanel({
       title: 'Aucun code à exécuter',
-      explanation:
-        currentQuest.type === 'puzzle'
-          ? 'Ajoute d’abord les blocs Python à droite en cliquant sur ceux de gauche.'
-          : 'Écris ou complète le code Python avant de lancer les tests.',
+      explanation: 'Tape ou complète le code Python au clavier avant de lancer les tests.',
       tip: 'Pas de panique : tu peux toujours demander un premier indice !',
       raw: '',
     });
@@ -462,24 +699,40 @@ function showSolution() {
   if (!currentQuest) return;
   sound.click();
   usedSolution = true;
-  if (currentQuest.type === 'puzzle' && puzzleInstance) {
-    puzzleInstance.fillSolution();
-  } else if (editorInstance) {
-    editorInstance.setValue(currentQuest.solution);
-    storage.saveDraft(currentQuest.id, currentQuest.solution);
-  }
-  showToast('Solution affichée — lance les tests pour voir comment elle fonctionne !');
+  const panel = document.getElementById('solution-panel');
+  const highlighted = currentQuest.solution
+    .split('\n')
+    .map((line) => highlightPythonLine(line) || ' ')
+    .join('\n');
+  panel.innerHTML = `
+    <div class="panel-head">
+      <h3>Solution à recopier au clavier</h3>
+      <button type="button" class="btn btn-ghost btn-xs" id="btn-close-solution">Masquer</button>
+    </div>
+    <p class="solution-note">
+      Recopie cette solution ligne par ligne dans l’éditeur ci-dessus pour ancrer la syntaxe en mémoire (copier-coller désactivé).
+    </p>
+    <pre class="solution-pre"><code>${highlighted}</code></pre>
+  `;
+  panel.classList.remove('hidden');
+  document.getElementById('btn-close-solution').addEventListener('click', () => {
+    panel.classList.add('hidden');
+  });
+  showToast('Solution affichée — recopie-la au clavier dans l’éditeur !');
+  editorInstance?.focus();
 }
 
 function resetCode() {
   if (!currentQuest) return;
   sound.click();
   storage.clearDraft(currentQuest.id);
-  if (currentQuest.type === 'puzzle' && puzzleInstance) {
-    puzzleInstance.reset();
-  } else if (editorInstance) {
+  if (editorInstance) {
     editorInstance.setValue(currentQuest.starterCode);
   }
+  if (guidedInstance) {
+    guidedInstance.updateProgress(currentQuest.starterCode);
+  }
+  document.getElementById('solution-panel').classList.add('hidden');
   document.getElementById('error-panel').classList.add('hidden');
   document.getElementById('victory-banner').classList.add('hidden');
 }
@@ -632,6 +885,7 @@ function renderProfile() {
       Niveau <strong>${lvl.level}</strong> (${escapeHtml(lvl.rank)}) •
       <strong>${lvl.xp} XP</strong> •
       <strong>${sum.completedCount}/${sum.totalQuests}</strong> quêtes •
+      <strong>${sum.dojoCount}/${sum.dojoTotal}</strong> commandes au Dojo •
       <strong>${sum.totalStars}</strong> étoiles •
       Série : <strong>${sum.streak} j</strong>.
       Tout est sauvegardé automatiquement dans ce navigateur.
@@ -693,7 +947,29 @@ function renderProfile() {
 function init() {
   document.getElementById('btn-home').addEventListener('click', () => showView('map'));
   document.getElementById('nav-map').addEventListener('click', () => showView('map'));
+  document.getElementById('nav-dojo').addEventListener('click', () => showView('dojo'));
   document.getElementById('nav-bac').addEventListener('click', () => showView('bac'));
+  document.getElementById('btn-open-dojo-hero').addEventListener('click', () => showView('dojo'));
+
+  document.querySelectorAll('[data-dojo-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.click();
+      dojoMode = btn.dataset.dojoMode;
+      dojoPeek = false;
+      renderDojo();
+    });
+  });
+
+  document.querySelectorAll('[data-dojo-cat]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      sound.click();
+      dojoCat = btn.dataset.dojoCat;
+      dojoPeek = false;
+      dojoShowHint = false;
+      renderDojo();
+    });
+  });
+
   document.getElementById('btn-back-world').addEventListener('click', () => {
     if (currentQuest?.worldId === 'bac') showView('bac');
     else showView('map');

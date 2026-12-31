@@ -88,7 +88,7 @@ export const BAC_WORLD = {
 };
 
 export const TYPE_LABELS = {
-  puzzle: 'Code-Puzzle',
+  guided: 'Frappe guidée',
   bug: 'Chasse au bug',
   fill: 'Code à trous',
   code: 'Défi libre',
@@ -103,16 +103,16 @@ export const QUESTS = [
     id: 'm1_q1',
     worldId: 'm1',
     order: 1,
-    type: 'puzzle',
+    type: 'guided',
     title: 'Potion de Soin',
     story:
       "Ton héros sort d'une escarmouche contre un gobelin. Il boit une potion rouge, mais ses points de vie (PV) ne doivent jamais dépasser son maximum !",
     objective:
-      'Assemble les lignes pour écrire `soigner(pv, soin, pv_max)` qui renvoie les nouveaux PV du héros, plafonnés à `pv_max`.',
+      'Tape au clavier la fonction `soigner(pv, soin, pv_max)` qui renvoie les nouveaux PV du héros, plafonnés à `pv_max`.',
     conceptTag: 'Fonctions & if/return',
     xp: 60,
-    starterCode: '',
-    puzzleLines: [
+    starterCode: '# Tape la fonction soigner(pv, soin, pv_max) ci-dessous\n',
+    guidedLines: [
       { id: 'l1', text: 'def soigner(pv, soin, pv_max):', targetOrder: 0, targetIndent: 0 },
       { id: 'l2', text: 'nouveaux_pv = pv + soin', targetOrder: 1, targetIndent: 1 },
       { id: 'l3', text: 'if nouveaux_pv > pv_max:', targetOrder: 2, targetIndent: 1 },
@@ -272,16 +272,16 @@ _check("Un seul élément [7]", meilleur_coffre([7]), 7)
     id: 'm2_q1',
     worldId: 'm2',
     order: 1,
-    type: 'puzzle',
+    type: 'guided',
     title: 'Armes Épiques',
     story:
       "Le forgeron expose des dizaines d'épées, mais tu ne veux garder que celles dont la puissance est supérieure ou égale à `seuil`.",
     objective:
-      'Assemble les lignes pour construire `filtrer_armes(puissances, seuil)` qui renvoie une nouvelle liste contenant uniquement les puissances `>= seuil`.',
+      'Tape au clavier `filtrer_armes(puissances, seuil)` qui renvoie une nouvelle liste contenant uniquement les puissances `>= seuil`.',
     conceptTag: 'Filtrage de liste & .append()',
     xp: 75,
-    starterCode: '',
-    puzzleLines: [
+    starterCode: '# Tape la fonction filtrer_armes(puissances, seuil) ci-dessous\n',
+    guidedLines: [
       { id: 'l1', text: 'def filtrer_armes(puissances, seuil):', targetOrder: 0, targetIndent: 0 },
       { id: 'l2', text: 'epiques = []', targetOrder: 1, targetIndent: 1 },
       { id: 'l3', text: 'for p in puissances:', targetOrder: 2, targetIndent: 1 },
@@ -466,16 +466,16 @@ _check("Un élément", trier_puissances([42]), [42])
     id: 'm3_q1',
     worldId: 'm3',
     order: 1,
-    type: 'puzzle',
+    type: 'guided',
     title: 'Fiche de Héros',
     story:
       "Bienvenue à la Guilde ! Avant de partir en donjon, il faut définir le modèle (`class`) d'un héros avec son nom, ses points de vie et une méthode pour savoir s'il est encore debout.",
     objective:
-      'Assemble les lignes pour créer `class Heros` avec `__init__(self, nom, pv)` et `est_vivant(self)` qui renvoie `True` si `self.pv > 0`.',
+      'Tape au clavier `class Heros` avec `__init__(self, nom, pv)` et `est_vivant(self)` qui renvoie `True` si `self.pv > 0`.',
     conceptTag: 'POO : classe & __init__',
     xp: 85,
-    starterCode: '',
-    puzzleLines: [
+    starterCode: '# Tape la classe Heros ci-dessous\n',
+    guidedLines: [
       { id: 'l1', text: 'class Heros:', targetOrder: 0, targetIndent: 0 },
       { id: 'l2', text: 'def __init__(self, nom, pv):', targetOrder: 1, targetIndent: 1 },
       { id: 'l3', text: 'self.nom = nom', targetOrder: 2, targetIndent: 2 },
@@ -695,16 +695,16 @@ _check("Total objets", sac.total_objets(), 13)
     id: 'm4_q1',
     worldId: 'm4',
     order: 1,
-    type: 'puzzle',
+    type: 'guided',
     title: 'Pile de Combos',
     story:
       "Dans le Donjon, les combos de sorts fonctionnent en **LIFO** (Last In, First Out) : le dernier sort empilé est le premier lancé !",
     objective:
-      'Assemble les lignes pour implémenter `class Pile` avec `est_vide()`, `empiler(valeur)` et `depiler()`.',
+      'Tape au clavier `class Pile` avec `est_vide()`, `empiler(valeur)` et `depiler()`.',
     conceptTag: 'Pile (LIFO)',
     xp: 90,
-    starterCode: '',
-    puzzleLines: [
+    starterCode: '# Tape la classe Pile ci-dessous\n',
+    guidedLines: [
       { id: 'l1', text: 'class Pile:', targetOrder: 0, targetIndent: 0 },
       { id: 'l2', text: 'def __init__(self):', targetOrder: 1, targetIndent: 1 },
       { id: 'l3', text: 'self.donnees = []', targetOrder: 2, targetIndent: 2 },
@@ -916,16 +916,16 @@ _check("Nombres", inverser_sorts([1, 2, 3, 4]), [4, 3, 2, 1])
     id: 'm5_q1',
     worldId: 'm5',
     order: 1,
-    type: 'puzzle',
+    type: 'guided',
     title: "Escaliers d'XP",
     story:
       "Chaque étage `n` de la Tour Infinie rapporte `n` points d'XP. Pour connaître le total gagné jusqu'à l'étage `n`, additionne `n` au total de l'étage `n - 1` !",
     objective:
-      'Assemble les lignes pour créer la fonction récursive `xp_totale(n)` qui calcule `1 + 2 + ... + n` (avec `xp_totale(0) == 0`).',
+      'Tape au clavier la fonction récursive `xp_totale(n)` qui calcule `1 + 2 + ... + n` (avec `xp_totale(0) == 0`).',
     conceptTag: 'Récursivité : cas de base',
     xp: 95,
-    starterCode: '',
-    puzzleLines: [
+    starterCode: '# Tape la fonction récursive xp_totale(n) ci-dessous\n',
+    guidedLines: [
       { id: 'l1', text: 'def xp_totale(n):', targetOrder: 0, targetIndent: 0 },
       { id: 'l2', text: 'if n == 0:', targetOrder: 1, targetIndent: 1 },
       { id: 'l3', text: 'return 0', targetOrder: 2, targetIndent: 2 },
@@ -1085,16 +1085,16 @@ _check("'a' -> True", est_palindrome("a"), True)
     id: 'm6_q1',
     worldId: 'm6',
     order: 1,
-    type: 'puzzle',
+    type: 'guided',
     title: 'Arbre de Compétences',
     story:
       "Chaque compétence débloque une branche gauche et une branche droite (`Noeud(val, gauche, droite)`). Quelle est la **hauteur** de cet arbre ?",
     objective:
-      'Assemble les lignes pour écrire `hauteur(arbre)` (convention : `None` a une hauteur de `0`, une feuille a une hauteur de `1`).',
+      'Tape au clavier `hauteur(arbre)` (convention : `None` a une hauteur de `0`, une feuille a une hauteur de `1`).',
     conceptTag: 'Arbres binaires & récursivité',
     xp: 110,
-    starterCode: '',
-    puzzleLines: [
+    starterCode: '# Tape la fonction hauteur(arbre) ci-dessous\n',
+    guidedLines: [
       { id: 'l1', text: 'def hauteur(arbre):', targetOrder: 0, targetIndent: 0 },
       { id: 'l2', text: 'if arbre is None:', targetOrder: 1, targetIndent: 1 },
       { id: 'l3', text: 'return 0', targetOrder: 2, targetIndent: 2 },
@@ -1740,6 +1740,178 @@ export const HERO_RANKS = [
   { minLevel: 9, title: 'Mage Récursif' },
   { minLevel: 12, title: 'Champion du Bac NSI' },
 ];
+
+export const DOJO_DRILLS = [
+  // Bases de Première (8)
+  {
+    id: 'dojo_def',
+    category: 'bases',
+    title: 'Définir une fonction',
+    prompt: 'Déclare une fonction nommée `attaquer` prenant les paramètres `pv` et `degats`.',
+    expected: 'def attaquer(pv, degats):',
+    hint: 'Mot-clé `def`, nom, parenthèses avec les paramètres séparés par une virgule, et `:` à la fin.',
+  },
+  {
+    id: 'dojo_return',
+    category: 'bases',
+    title: 'Renvoyer un résultat',
+    prompt: 'Renvoie la différence entre `pv` et `degats` (sans utiliser `print`).',
+    expected: 'return pv - degats',
+    hint: 'Utilise le mot-clé `return` suivi du calcul.',
+  },
+  {
+    id: 'dojo_for_val',
+    category: 'bases',
+    title: 'Parcourir une liste (par valeur)',
+    prompt: 'Écris l’en-tête de boucle qui parcourt chaque élément `x` de la liste `coffres`.',
+    expected: 'for x in coffres:',
+    hint: 'Forme : `for element in liste:` sans oublier les deux-points `:`.',
+  },
+  {
+    id: 'dojo_for_idx',
+    category: 'bases',
+    title: 'Parcourir par indice',
+    prompt: 'Écris l’en-tête de boucle parcourant les indices `i` de `0` à `len(tab) - 1`.',
+    expected: 'for i in range(len(tab)):',
+    hint: 'Combine `for i in range(...)` avec `len(tab)` et termine par `:`.',
+  },
+  {
+    id: 'dojo_append',
+    category: 'bases',
+    title: 'Ajouter à une liste',
+    prompt: 'Ajoute la valeur `p` à la fin de la liste `epiques`.',
+    expected: 'epiques.append(p)',
+    hint: 'On appelle la méthode `.append(...)` sur la liste.',
+  },
+  {
+    id: 'dojo_in_dict',
+    category: 'bases',
+    title: 'Vérifier une clé dans un dictionnaire',
+    prompt: 'Écris la condition qui teste si `objet` est déjà une clé du dictionnaire `compteur`.',
+    expected: 'if objet in compteur:',
+    hint: 'Utilise `if cle in dico:` avant de faire `+= 1` pour éviter `KeyError`.',
+  },
+  {
+    id: 'dojo_div_int',
+    category: 'bases',
+    title: 'Calculer le milieu (division entière)',
+    prompt: 'Calcule l’indice `milieu` entre `gauche` et `droite` avec une division entière.',
+    expected: 'milieu = (gauche + droite) // 2',
+    hint: 'En Python, la division entière s’écrit avec un double slash `//`.',
+  },
+  {
+    id: 'dojo_eq',
+    category: 'bases',
+    title: 'Tester une égalité',
+    prompt: 'Écris la condition qui vérifie si `a` est égal à `b`.',
+    expected: 'if a == b:',
+    hint: 'Pour comparer deux valeurs, on utilise `==` (double égal), pas `=`.',
+  },
+
+  // Terminale NSI (8)
+  {
+    id: 'dojo_class',
+    category: 'terminale',
+    title: 'Déclarer une classe',
+    prompt: 'Déclare une classe nommée `Heros`.',
+    expected: 'class Heros:',
+    hint: 'Mot-clé `class`, nom avec majuscule, et deux-points `:`.',
+  },
+  {
+    id: 'dojo_init',
+    category: 'terminale',
+    title: 'Constructeur POO',
+    prompt: 'Écris l’en-tête du constructeur recevant `self`, `nom` et `pv`.',
+    expected: 'def __init__(self, nom, pv):',
+    hint: 'Deux underscores avant ET après `init`, et toujours `self` en premier paramètre.',
+  },
+  {
+    id: 'dojo_self_attr',
+    category: 'terminale',
+    title: 'Créer un attribut d’objet',
+    prompt: 'Range le paramètre `pv` dans l’attribut `pv` de l’objet courant `self`.',
+    expected: 'self.pv = pv',
+    hint: 'Préfixe le nom de l’attribut par `self.`.',
+  },
+  {
+    id: 'dojo_stack_pop',
+    category: 'terminale',
+    title: 'Dépiler (Pile LIFO)',
+    prompt: 'Retire et renvoie le sommet de la liste `pile` (dernier entré, premier sorti).',
+    expected: 'pile.pop()',
+    hint: 'Sur une Pile, on retire à la fin avec `.pop()` sans argument.',
+  },
+  {
+    id: 'dojo_queue_pop',
+    category: 'terminale',
+    title: 'Défiler (File FIFO)',
+    prompt: 'Retire et renvoie le premier élément arrivé dans la liste `file`.',
+    expected: 'file.pop(0)',
+    hint: 'Sur une File, on retire à l’indice `0` avec `.pop(0)`.',
+  },
+  {
+    id: 'dojo_slice',
+    category: 'terminale',
+    title: 'Découper la queue d’une liste',
+    prompt: 'Écris l’expression qui donne la liste `salles` sans son premier élément (indice 0).',
+    expected: 'salles[1:]',
+    hint: 'Utilise le slicing `[1:]` à partir de l’indice `1` jusqu’à la fin.',
+  },
+  {
+    id: 'dojo_is_none',
+    category: 'terminale',
+    title: 'Tester un arbre vide',
+    prompt: 'Écris la condition de cas de base qui vérifie si `arbre` est vide (`None`).',
+    expected: 'if arbre is None:',
+    hint: 'En Python, pour tester `None`, on écrit `is None` suivi de `:`.',
+  },
+  {
+    id: 'dojo_graph_neighbors',
+    category: 'terminale',
+    title: 'Parcourir les voisins d’un graphe',
+    prompt: 'Écris l’en-tête de boucle qui parcourt chaque `voisin` de `sommet` dans le dictionnaire `graphe`.',
+    expected: 'for voisin in graphe[sommet]:',
+    hint: 'Les voisins de `sommet` sont stockés dans la liste `graphe[sommet]`.',
+  },
+];
+
+export const QUEST_KEY_COMMANDS = {
+  m1_q1: ['def nom(a, b):', 'if cond:', 'return val'],
+  m1_q2: ['def nom(a, b):', 'if cond:', 'return val'],
+  m1_q3: ['total = 0', 'for x in liste:', 'return total'],
+  m1_q4: ['maxi = liste[0]', 'for x in liste:', 'if x > maxi:'],
+  m2_q1: ['epiques = []', 'for p in liste:', '.append(p)'],
+  m2_q2: ['compteur = {}', 'if cle in dico:', 'dico[cle] = 1'],
+  m2_q3: ['while g <= d:', '(g + d) // 2', 'g = m + 1'],
+  m2_q4: ['for i in range(1, len(tab)):', 'while j >= 0 and ...:'],
+  m3_q1: ['class Heros:', 'def __init__(self, ...):', 'self.pv = pv'],
+  m3_q2: ['self.pv = ...', 'if self.pv > self.pv_max:'],
+  m3_q3: ['def attaquer(self, cible):', 'cible.pv -= self.force'],
+  m3_q4: ['self.contenu = {}', 'self.contenu.values()', 'if nom in self.contenu:'],
+  m4_q1: ['class Pile:', 'self.donnees.append(val)', 'self.donnees.pop()'],
+  m4_q2: ['self.donnees.append(val)', 'self.donnees.pop(0)'],
+  m4_q3: ['pile.append(c)', 'len(pile) == 0', 'pile.pop()'],
+  m4_q4: ['pile.append(s)', 'while len(pile) > 0:', 'inverse.append(pile.pop())'],
+  m5_q1: ['if n == 0:', 'return 0', 'xp_totale(n - 1)'],
+  m5_q2: ['if exp == 0:', 'return 1', 'puissance(base, exp - 1)'],
+  m5_q3: ['if len(salles) == 0:', 'salles[0]', 'salles[1:]'],
+  m5_q4: ['if len(mot) <= 1:', 'mot[0] != mot[-1]', 'mot[1:-1]'],
+  m6_q1: ['if arbre is None:', 'arbre.gauche', '1 + max(hg, hd)'],
+  m6_q2: ['if arbre is None:', 'cible < arbre.val', 'arbre.gauche'],
+  m6_q3: ['file.pop(0)', 'if sommet not in visites:', 'for v in graphe[s]:'],
+  m6_q4: ['if arbre is None:', 'parcours_infixe(arbre.gauche)', '[arbre.val]'],
+  bac_1: ['range(1, len(tab))', 'tab[i] > tab[idx_max]'],
+  bac_2: ['for c in chaine:', 'if c == caractere:', 'nb += 1'],
+  bac_3: ['range(len(tab) - 1)', 'tab[i] > tab[i + 1]', 'return False'],
+  bac_4: ['while somme > 0 and i < len(pieces):', 'pieces[i] <= somme', 'i += 1'],
+  bac_5: ['if arbre is None:', 'return Noeud(val)', 'arbre.droite = inserer_abr(...)'],
+  bac_6: ['file.pop(0)', 'if sommet == arrivee:', 'for voisin in graphe[sommet]:'],
+};
+
+export function getQuestCommands(quest) {
+  if (!quest) return [];
+  return QUEST_KEY_COMMANDS[quest.id] || [];
+}
 
 export function getQuestById(id) {
   return QUESTS.find((q) => q.id === id) || null;

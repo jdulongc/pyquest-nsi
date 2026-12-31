@@ -91,10 +91,11 @@ export function highlightPythonLine(line) {
 }
 
 export class PythonEditor {
-  constructor(container, { onChange, onRun } = {}) {
+  constructor(container, { onChange, onRun, onPasteBlocked } = {}) {
     this.container = container;
     this.onChange = onChange || (() => {});
     this.onRun = onRun || (() => {});
+    this.onPasteBlocked = onPasteBlocked || (() => {});
     this.errorLine = null;
 
     this.container.innerHTML = `
@@ -126,6 +127,14 @@ export class PythonEditor {
       this.onChange(this.textarea.value);
     });
 
+    this.textarea.addEventListener('paste', (e) => {
+      const text = (e.clipboardData || window.clipboardData)?.getData('text') || '';
+      if (text.length > 12 || text.includes('\n') || text.includes('\r')) {
+        e.preventDefault();
+        this.onPasteBlocked();
+      }
+    });
+
     this.textarea.addEventListener('scroll', () => {
       this.highlightPre.scrollTop = this.textarea.scrollTop;
       this.highlightPre.scrollLeft = this.textarea.scrollLeft;
@@ -134,6 +143,10 @@ export class PythonEditor {
 
     this.textarea.addEventListener('keydown', (e) => this._handleKeyDown(e));
     this.render();
+  }
+
+  focus() {
+    this.textarea.focus();
   }
 
   _handleKeyDown(e) {
@@ -221,197 +234,106 @@ export class PythonEditor {
 }
 
 // =========================================================================
-// Code-Puzzle (Parsons) — clic, glisser-déposer et boutons d'indentation
+// Guide de frappe guidée — non copiable, coche chaque ligne tapée au clavier
 // =========================================================================
 
-function shuffleDeterministic(items, seedStr) {
-  const arr = items.map((x) => ({ ...x }));
-  let seed = 0;
-  for (let i = 0; i < seedStr.length; i += 1) {
-    seed = (seed * 31 + seedStr.charCodeAt(i)) % 999983;
-  }
-  for (let i = arr.length - 1; i > 0; i -= 1) {
-    seed = (seed * 16807) % 2147483647;
-    const j = seed % (i + 1);
-    const tmp = arr[i];
-    arr[i] = arr[j];
-    arr[j] = tmp;
-  }
-  // Ensure it's not accidentally already in solved order
-  const sameOrder = arr.every((item, idx) => item.targetOrder === idx);
-  if (sameOrder && arr.length > 1) {
-    const first = arr[0];
-    arr[0] = arr[1];
-    arr[1] = first;
-  }
-  return arr;
+function normalizeForMatch(line) {
+  return String(line || '').replace(/\s+/g, ' ').trim();
 }
 
-export class PuzzleBuilder {
-  constructor(container, quest, { onChange } = {}) {
+export class GuidedTypingGuide {
+  constructor(container, quest) {
     this.container = container;
-    this.quest = quest;
-    this.onChange = onChange || (() => {});
-    this.dragSourceIdx = null;
-
-    this.pool = shuffleDeterministic(quest.puzzleLines || [], quest.id);
-    this.assembled = []; // [{ id, text, indent }]
-
+    this.lines = [...(quest.guidedLines || [])].sort((a, b) => a.targetOrder - b.targetOrder);
+    this.hidden = false;
+    this.currentCode = '';
     this.render();
   }
 
-  getCode() {
-    return this.assembled
-      .map((line) => `${'    '.repeat(line.indent)}${line.text}`)
-      .join('\n');
+  updateProgress(currentCode) {
+    this.currentCode = String(currentCode || '');
+    this.render();
   }
 
-  reset() {
-    this.pool = shuffleDeterministic(this.quest.puzzleLines || [], this.quest.id);
-    this.assembled = [];
-    this.render();
-    this.onChange(this.getCode());
-  }
+  _matchStatuses() {
+    const typedLines = this.currentCode
+      .split('\n')
+      .map((l) => ({
+        raw: l,
+        trimmed: l.trim(),
+        norm: normalizeForMatch(l),
+        indent: (l.match(/^ */) || [''])[0].length,
+      }))
+      .filter((l) => l.trimmed && !l.trimmed.startsWith('#'));
 
-  fillSolution() {
-    this.pool = [];
-    this.assembled = [...(this.quest.puzzleLines || [])]
-      .sort((a, b) => a.targetOrder - b.targetOrder)
-      .map((l) => ({ id: l.id, text: l.text, indent: l.targetIndent }));
-    this.render();
-    this.onChange(this.getCode());
-  }
+    let searchIdx = 0;
+    const statuses = this.lines.map((line) => {
+      const targetNorm = normalizeForMatch(line.text);
+      const targetIndentSpaces = line.targetIndent * 4;
+      for (let i = searchIdx; i < typedLines.length; i += 1) {
+        if (typedLines[i].norm === targetNorm && typedLines[i].indent === targetIndentSpaces) {
+          searchIdx = i + 1;
+          return 'ok';
+        }
+      }
+      return 'pending';
+    });
 
-  _addFromPool(id) {
-    const idx = this.pool.findIndex((p) => p.id === id);
-    if (idx === -1) return;
-    const [item] = this.pool.splice(idx, 1);
-    // Smart default indent: one level deeper if previous line ends with ":"
-    const prev = this.assembled[this.assembled.length - 1];
-    const defaultIndent = prev
-      ? prev.text.trimEnd().endsWith(':')
-        ? Math.min(3, prev.indent + 1)
-        : prev.indent
-      : 0;
-    this.assembled.push({ id: item.id, text: item.text, indent: defaultIndent });
-    this.render();
-    this.onChange(this.getCode());
-  }
-
-  _removeFromAssembled(idx) {
-    const [item] = this.assembled.splice(idx, 1);
-    if (!item) return;
-    const orig = (this.quest.puzzleLines || []).find((l) => l.id === item.id);
-    if (orig) this.pool.push({ ...orig });
-    this.render();
-    this.onChange(this.getCode());
-  }
-
-  _move(idx, delta) {
-    const target = idx + delta;
-    if (target < 0 || target >= this.assembled.length) return;
-    const tmp = this.assembled[idx];
-    this.assembled[idx] = this.assembled[target];
-    this.assembled[target] = tmp;
-    this.render();
-    this.onChange(this.getCode());
-  }
-
-  _indent(idx, delta) {
-    const item = this.assembled[idx];
-    if (!item) return;
-    item.indent = Math.max(0, Math.min(4, item.indent + delta));
-    this.render();
-    this.onChange(this.getCode());
+    const firstPending = statuses.indexOf('pending');
+    if (firstPending !== -1) statuses[firstPending] = 'current';
+    return statuses;
   }
 
   render() {
-    const poolHtml = this.pool.length
-      ? this.pool
-          .map(
-            (item) => `
-          <button type="button" class="puzzle-chip" data-pool-id="${item.id}" title="Clique pour ajouter au programme">
-            <code>${highlightPythonLine(item.text)}</code>
-            <span class="chip-plus">+</span>
-          </button>`
-          )
-          .join('')
-      : `<div class="puzzle-empty">Toutes les lignes sont placées ! Ajuste l'ordre et l'indentation si besoin.</div>`;
+    const statuses = this._matchStatuses();
+    const matchedCount = statuses.filter((s) => s === 'ok').length;
 
-    const assembledHtml = this.assembled.length
-      ? this.assembled
-          .map(
-            (item, idx) => `
-          <div class="puzzle-row" draggable="true" data-row-idx="${idx}">
-            <span class="puzzle-ln">${idx + 1}</span>
-            <div class="puzzle-code" style="padding-left: ${item.indent * 22 + 8}px;">
-              <code>${highlightPythonLine(item.text)}</code>
-            </div>
-            <div class="puzzle-controls">
-              <button type="button" class="pbtn" data-act="dedent" data-idx="${idx}" title="Désindenter (4 espaces)">←</button>
-              <button type="button" class="pbtn" data-act="indent" data-idx="${idx}" title="Indenter (4 espaces)">→</button>
-              <button type="button" class="pbtn" data-act="up" data-idx="${idx}" title="Monter">↑</button>
-              <button type="button" class="pbtn" data-act="down" data-idx="${idx}" title="Descendre">↓</button>
-              <button type="button" class="pbtn pbtn-del" data-act="remove" data-idx="${idx}" title="Retirer">×</button>
-            </div>
-          </div>`
-          )
-          .join('')
-      : `<div class="puzzle-empty">Clique sur les blocs à gauche pour assembler ton programme Python ici.</div>`;
+    const rowsHtml = this.lines
+      .map((line, idx) => {
+        const status = statuses[idx];
+        const indentPad = line.targetIndent * 18;
+        const icon = status === 'ok' ? '✓' : status === 'current' ? '▸' : '·';
+        const cls =
+          status === 'ok'
+            ? 'guided-line is-ok'
+            : status === 'current'
+              ? 'guided-line is-current'
+              : 'guided-line';
+        const textHtml =
+          this.hidden && status !== 'ok'
+            ? '<span class="guided-masked">••••••••••••••</span>'
+            : `<code>${highlightPythonLine(line.text)}</code>`;
+        return `
+          <div class="${cls}">
+            <span class="guided-icon" aria-hidden="true">${icon}</span>
+            <span class="guided-ln">${idx + 1}</span>
+            <span class="guided-text" style="padding-left:${indentPad}px;">${textHtml}</span>
+          </div>
+        `;
+      })
+      .join('');
 
     this.container.innerHTML = `
-      <div class="puzzle-layout">
-        <div class="puzzle-col">
-          <div class="puzzle-col-title">Blocs disponibles (${this.pool.length})</div>
-          <div class="puzzle-pool">${poolHtml}</div>
+      <div class="guided-box" aria-label="Modèle de frappe guidée">
+        <div class="guided-head">
+          <div>
+            <strong>Modèle à taper au clavier</strong>
+            <span class="guided-count">${matchedCount} / ${this.lines.length} lignes tapées</span>
+          </div>
+          <button type="button" class="btn btn-ghost btn-xs" id="btn-toggle-guided-mask">
+            ${this.hidden ? 'Afficher le modèle' : 'Masquer le modèle (mode mémoire)'}
+          </button>
         </div>
-        <div class="puzzle-col puzzle-col-main">
-          <div class="puzzle-col-title">Ton programme assemblé (glisse ou utilise ↑ ↓ ← →)</div>
-          <div class="puzzle-assembled">${assembledHtml}</div>
-        </div>
+        <div class="guided-lines">${rowsHtml}</div>
       </div>
     `;
 
-    this.container.querySelectorAll('[data-pool-id]').forEach((btn) => {
-      btn.addEventListener('click', () => this._addFromPool(btn.dataset.poolId));
-    });
-
-    this.container.querySelectorAll('[data-act]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const idx = Number(btn.dataset.idx);
-        const act = btn.dataset.act;
-        if (act === 'dedent') this._indent(idx, -1);
-        else if (act === 'indent') this._indent(idx, 1);
-        else if (act === 'up') this._move(idx, -1);
-        else if (act === 'down') this._move(idx, 1);
-        else if (act === 'remove') this._removeFromAssembled(idx);
-      });
-    });
-
-    this.container.querySelectorAll('.puzzle-row').forEach((row) => {
-      row.addEventListener('dragstart', (e) => {
-        this.dragSourceIdx = Number(row.dataset.rowIdx);
-        row.classList.add('is-dragging');
-        e.dataTransfer.effectAllowed = 'move';
-      });
-      row.addEventListener('dragend', () => {
-        row.classList.remove('is-dragging');
-        this.dragSourceIdx = null;
-      });
-      row.addEventListener('dragover', (e) => {
-        e.preventDefault();
-        e.dataTransfer.dropEffect = 'move';
-      });
-      row.addEventListener('drop', (e) => {
-        e.preventDefault();
-        const targetIdx = Number(row.dataset.rowIdx);
-        if (this.dragSourceIdx === null || this.dragSourceIdx === targetIdx) return;
-        const [moved] = this.assembled.splice(this.dragSourceIdx, 1);
-        this.assembled.splice(targetIdx, 0, moved);
-        this.dragSourceIdx = null;
+    const toggleBtn = this.container.querySelector('#btn-toggle-guided-mask');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        this.hidden = !this.hidden;
         this.render();
-        this.onChange(this.getCode());
       });
-    });
+    }
   }
 }

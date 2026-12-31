@@ -50,24 +50,23 @@ for (const q of QUESTS) {
     console.log(`✓ [${q.id}] ${q.title} (${sol.results.length} tests OK)`);
   }
 
-  // Verify puzzle lines reconstruct exact valid solution
-  if (q.type === 'puzzle') {
-    const built = [...q.puzzleLines]
+  // Verify guided lines reconstruct exact valid solution
+  if (q.type === 'guided') {
+    const built = [...q.guidedLines]
       .sort((a, b) => a.targetOrder - b.targetOrder)
       .map((l) => `${'    '.repeat(l.targetIndent)}${l.text}`)
       .join('\n');
-    const puzRes = runPython(built, q.testCode, 5000);
-    if (!puzRes.ok) {
+    const guideRes = runPython(built, q.testCode, 5000);
+    if (!guideRes.ok) {
       failures += 1;
-      console.error(`✗ PUZZLE INVALIDE [${q.id}] ${q.title}:`, puzRes.error || puzRes.results);
+      console.error(`✗ MODÈLE GUIDÉ INVALIDE [${q.id}] ${q.title}:`, guideRes.error || guideRes.results);
     }
-  } else {
-    // Starter code for non-puzzle quests should fail initially
-    const starter = runPython(q.starterCode, q.testCode, 1000);
-    if (starter.ok) {
-      failures += 1;
-      console.error(`✗ STARTER DÉJÀ VALIDE [${q.id}] ${q.title}`);
-    }
+  }
+  // Starter code for ALL quests should fail initially
+  const starter = runPython(q.starterCode, q.testCode, 1000);
+  if (starter.ok) {
+    failures += 1;
+    console.error(`✗ STARTER DÉJÀ VALIDE [${q.id}] ${q.title}`);
   }
 }
 

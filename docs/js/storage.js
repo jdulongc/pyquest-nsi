@@ -1,4 +1,4 @@
-import { BADGES, HERO_RANKS, QUESTS, WORLDS } from './quests.js';
+import { BADGES, DOJO_DRILLS, HERO_RANKS, QUESTS, WORLDS } from './quests.js';
 
 const STORAGE_KEY = 'pyquest_nsi_v1';
 
@@ -22,6 +22,7 @@ export function createDefaultState() {
     lastPlayDate: null,
     completed: {}, // { [questId]: { stars, xpAwarded, bestDate, usedSolution, hintsUsed } }
     drafts: {}, // { [questId]: codeString }
+    dojoMastered: {}, // { [drillId]: { count, memoryPassed } }
     badges: [],
     diagnostic: null, // { score, recommendedWorldId, date }
     soundEnabled: true,
@@ -44,6 +45,7 @@ export class GameStorage {
         ...parsed,
         completed: parsed.completed && typeof parsed.completed === 'object' ? parsed.completed : {},
         drafts: parsed.drafts && typeof parsed.drafts === 'object' ? parsed.drafts : {},
+        dojoMastered: parsed.dojoMastered && typeof parsed.dojoMastered === 'object' ? parsed.dojoMastered : {},
         badges: Array.isArray(parsed.badges) ? parsed.badges : [],
       };
     } catch (_e) {
@@ -78,6 +80,7 @@ export class GameStorage {
       ...parsed,
       completed: parsed.completed && typeof parsed.completed === 'object' ? parsed.completed : {},
       drafts: parsed.drafts && typeof parsed.drafts === 'object' ? parsed.drafts : {},
+      dojoMastered: parsed.dojoMastered && typeof parsed.dojoMastered === 'object' ? parsed.dojoMastered : {},
       badges: Array.isArray(parsed.badges) ? parsed.badges : [],
     };
     this.save();
@@ -106,6 +109,30 @@ export class GameStorage {
   saveDiagnostic(score, recommendedWorldId) {
     this.state.diagnostic = { score, recommendedWorldId, date: todayIso() };
     this.save();
+  }
+
+  recordDojoSuccess(drillId, memoryMode = false) {
+    const prev = this.state.dojoMastered[drillId] || { count: 0, memoryPassed: false };
+    const isFirstMemory = memoryMode && !prev.memoryPassed;
+    const xpGained = isFirstMemory ? 15 : 5;
+
+    this.state.xp += xpGained;
+    this.state.dojoMastered[drillId] = {
+      count: prev.count + 1,
+      memoryPassed: prev.memoryPassed || memoryMode,
+    };
+
+    const today = todayIso();
+    if (this.state.lastPlayDate !== today) {
+      const diff = dayDiff(this.state.lastPlayDate, today);
+      this.state.streak = diff === 1 ? this.state.streak + 1 : 1;
+      this.state.lastPlayDate = today;
+    } else if (this.state.streak === 0) {
+      this.state.streak = 1;
+    }
+
+    this.save();
+    return { xpGained, isFirstMemory, entry: this.state.dojoMastered[drillId] };
   }
 
   computeLevel() {
@@ -144,6 +171,7 @@ export class GameStorage {
     }
     const bacQs = QUESTS.filter((q) => q.worldId === 'bac');
     const bacCount = bacQs.filter((q) => this.state.completed[q.id]).length;
+    const dojoCount = DOJO_DRILLS.filter((d) => (this.state.dojoMastered[d.id]?.count || 0) > 0).length;
 
     return {
       completedCount: completedIds.length,
@@ -155,6 +183,8 @@ export class GameStorage {
       worldStats,
       bacCount,
       bacTotal: bacQs.length,
+      dojoCount,
+      dojoTotal: DOJO_DRILLS.length,
     };
   }
 
